@@ -2,13 +2,17 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23c5a66e' d='M2 26 12 8l5 8 4-6 9 16z'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#111111">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Every peak with a dedicated 360° panorama and trail overview on the Mauritius 3D Peak Visualizer.">
   <title>Chartered Peaks | Mauritius 3D Peaks</title>
   <style>
     :root { color-scheme: dark; --bg: #111111; --panel: rgba(22, 22, 22, .92); --border: #262626; --accent: #a17f48; --accent-light: #bfa168; --text: #e5e5e5; --muted: #a3a3a3; }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 50% 0%, rgba(161, 127, 72, .08) 0, transparent 50%), var(--bg); color: var(--text); font-family: 'Noto Serif', Georgia, serif; }
-    .shell { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 20px 0 48px; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; background: radial-gradient(circle at 50% 0%, rgba(161, 127, 72, .08) 0, transparent 50%), var(--bg); color: var(--text); font-family: 'Noto Serif', Georgia, serif; }
+    .shell { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 20px 0 48px; padding: calc(20px + env(safe-area-inset-top, 0px)) calc(env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) calc(env(safe-area-inset-left, 0px)); }
     .site-nav { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 48px; }
     .site-nav a { border: 1px solid var(--border); border-radius: 10px; color: var(--text); padding: 9px 13px; text-decoration: none; font-size: 13px; font-weight: 700; background: var(--panel); }
     .site-nav a:hover, .site-nav a[aria-current="page"] { border-color: var(--accent); color: var(--accent-light); background: rgba(161,127,72,.15); }
@@ -21,6 +25,8 @@
     .peak h2 { margin: 0; font-size: 20px; }
     .peak p { color: var(--muted); line-height: 1.5; margin: 10px 0 auto; }
     .open { color: var(--accent-light); font-size: 13px; font-weight: 700; margin-top: 20px; }
+    .site-nav a:focus-visible, .peak:focus-visible { outline: 2px solid var(--accent-light); outline-offset: 3px; }
+    @media (prefers-reduced-motion: reduce) { .peak { transition: none; } .peak:hover { transform: none; } }
     @media (max-width: 600px) { .shell { width: min(100% - 24px, 1100px); } .site-nav { justify-content: center; margin-bottom: 36px; } }
   </style>
 </head>

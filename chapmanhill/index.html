@@ -2,7 +2,11 @@
 <html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23c5a66e' d='M2 26 12 8l5 8 4-6 9 16z'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#111111">
+    <meta name="color-scheme" content="dark">
+    <meta name="description" content="360° panorama of Chapman Hill, Mauritius, with an interactive trail map and GPX download.">
     <title>Chapman Hill</title>
 
     <!-- Google Fonts: Noto Serif -->
@@ -10,49 +14,27 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,300;0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tailwind CSS: precompiled locally; no runtime CDN script -->
+    <link rel="stylesheet" href="../assets/tailwind.css">
 
     <!-- Pannellum 360 Library CSS & JS -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css"/>
-    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css" integrity="sha384-02yn80EH0cF+s23taAmuhEZ04p3CTbQvV0QZMr2reUxajpfvcLNKlzsPkZwx14mf" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js" integrity="sha384-S5+w/JlcNAOymqXGNrvzn2F++XsaHTJdex6KE5VbKryfFgqJiRUJOgOkUqaiOZTf" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
     <!-- Font Awesome Icons for custom controls -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" referrerpolicy="no-referrer">
 
     <!-- Leaflet CSS & JS -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
     <!-- Leaflet-GPX Plugin -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-gpx/1.7.0/gpx.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-gpx/1.7.0/gpx.min.js" integrity="sha384-FlFKgUqOEwuywgVc0+0QrDWcRsIzuyedLe+yUpC1jG4WgtdhJGvWf9mKm6GShpJv" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        darkbg: '#111111',
-                        darkcard: '#161616',
-                        darkborder: '#262626',
-                        gold: {
-                            DEFAULT: '#a17f48',
-                            light: '#bfa168',
-                            dark: '#7e6133',
-                            glow: 'rgba(161, 127, 72, 0.15)',
-                        }
-                    },
-                    fontFamily: {
-                        serif: ['"Noto Serif"', 'serif'],
-                    }
-                }
-            }
-        }
-    </script>
 
     <style>
         :root {
+            color-scheme: dark;
             --bg-dark: #111111;
             --gold-primary: #a17f48;
             --gold-light: #bfa168;
@@ -60,6 +42,20 @@
 
         html { 
             scroll-behavior: smooth; 
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--gold-light);
+            outline-offset: 2px;
         }
 
         body {
@@ -174,6 +170,21 @@
           text-decoration: none;
         }
 
+        /* Respect display cutouts and the home indicator. */
+        body.min-h-screen {
+            padding: calc(1rem + env(safe-area-inset-top, 0px)) calc(1rem + env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px));
+        }
+        @media (min-width: 640px) {
+            body.min-h-screen {
+                padding: calc(1.5rem + env(safe-area-inset-top, 0px)) calc(1.5rem + env(safe-area-inset-right, 0px)) calc(1.5rem + env(safe-area-inset-bottom, 0px)) calc(1.5rem + env(safe-area-inset-left, 0px));
+            }
+        }
+        @media (min-width: 768px) {
+            body.min-h-screen {
+                padding: calc(2rem + env(safe-area-inset-top, 0px)) calc(2rem + env(safe-area-inset-right, 0px)) calc(2rem + env(safe-area-inset-bottom, 0px)) calc(2rem + env(safe-area-inset-left, 0px));
+            }
+        }
+
                                 /* Compass removed */
     </style>
 <style>
@@ -210,7 +221,7 @@
             <div class="p-4 bg-darkcard border-b border-darkborder flex flex-wrap items-center justify-between gap-3">
                 <div class="flex items-center gap-3">
                     <div class="w-8 h-8 rounded-lg bg-darkbg border border-darkborder flex items-center justify-center text-gold">
-                        <i class="fa-solid fa-compass text-sm"></i>
+                        <i aria-hidden="true" class="fa-solid fa-compass text-sm"></i>
                     </div>
                     <div>
                         <h2 id="viewer-title" class="text-sm font-semibold text-white">Chapman Panorama</h2>
@@ -220,32 +231,32 @@
 
                 <!-- Custom Interactive Control Bar -->
                 <div class="flex items-center gap-1.5 bg-darkbg border border-darkborder p-1 rounded-lg">
-                    <button id="btn-autorotate" onclick="toggleAutoRotate()" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs flex items-center gap-1.5" title="Toggle Auto Rotate">
-                        <i id="icon-autorotate" class="fa-solid fa-pause text-gold"></i>
+                    <button id="btn-autorotate" type="button" aria-pressed="false" aria-label="Toggle auto rotate" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs flex items-center gap-1.5" title="Toggle Auto Rotate">
+                        <i id="icon-autorotate" aria-hidden="true" class="fa-solid fa-pause text-gold"></i>
                         <span class="hidden sm:inline">Auto-Spin</span>
                     </button>
                     <div class="h-4 w-[1px] bg-darkborder"></div>
-                    <button onclick="resetView()" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs flex items-center gap-1.5" title="Reset Camera View">
-                        <i class="fa-solid fa-arrow-rotate-left"></i>
+                    <button id="btn-reset-view" type="button" aria-label="Reset camera view" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs flex items-center gap-1.5" title="Reset Camera View">
+                        <i aria-hidden="true" class="fa-solid fa-arrow-rotate-left"></i>
                         <span class="hidden sm:inline">Reset</span>
                     </button>
                     <div class="h-4 w-[1px] bg-darkborder"></div>
-                    <button onclick="zoomIn()" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs" title="Zoom In">
-                        <i class="fa-solid fa-plus"></i>
+                    <button id="btn-zoom-in" type="button" aria-label="Zoom in" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs" title="Zoom In">
+                        <i aria-hidden="true" class="fa-solid fa-plus"></i>
                     </button>
-                    <button onclick="zoomOut()" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs" title="Zoom Out">
-                        <i class="fa-solid fa-minus"></i>
+                    <button id="btn-zoom-out" type="button" aria-label="Zoom out" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs" title="Zoom Out">
+                        <i aria-hidden="true" class="fa-solid fa-minus"></i>
                     </button>
                     <div class="h-4 w-[1px] bg-darkborder"></div>
-                    <button onclick="toggleFullscreen()" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs" title="Toggle Fullscreen">
-                        <i class="fa-solid fa-expand"></i>
+                    <button id="btn-fullscreen" type="button" aria-label="Toggle fullscreen" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs" title="Toggle Fullscreen">
+                        <i aria-hidden="true" class="fa-solid fa-expand"></i>
                     </button>
                 </div>
             </div>
 
             <!-- 360 Panorama Canvas Div -->
             <div class="relative w-full h-[450px] sm:h-[550px] md:h-[620px] bg-darkbg">
-                <div id="panorama" class="w-full h-full"></div>
+                <div id="panorama" class="w-full h-full" role="region" aria-label="360-degree panorama viewer"></div>
                 
             </div>
 
@@ -253,16 +264,16 @@
             <div class="project-card rounded-xl p-4 my-6">
                 <div class="flex items-center justify-between mb-3">
                     <h2 class="font-serif text-lg text-white">Trail Overview</h2>
-                            <span id="gpx-distance" class="text-xs text-stone-400">Loading trail...</span>
+                            <span id="gpx-distance" class="text-xs text-stone-400" role="status" aria-live="polite">Loading trail...</span>
                 </div>
                 <!-- Map Element -->
                 <div id="trail-map-shell" style="position:relative;">
                 <button id="trail-fullscreen-btn" type="button" aria-label="Expand trail map" aria-pressed="false" style="position:absolute;top:10px;right:10px;z-index:1000;background:#141414;color:#c5a66e;border:1px solid #444;border-radius:6px;padding:8px 12px;">⛶ Fullscreen</button>
-                <div id="trail-map" class="w-full h-80 rounded-lg overflow-hidden border border-[#262626]"></div>
+                <div id="trail-map" class="w-full h-80 rounded-lg overflow-hidden border border-[#262626]" role="region" aria-label="Interactive trail map"></div>
                 </div>
                         <div class="mt-3 flex justify-end">
-                            <button id="btn-download-gpx" onclick="downloadGpx()" class="text-xs px-2 py-1 rounded bg-darkbg border border-darkborder hover:bg-gold/10 text-gold hover:text-white transition" title="Download GPX">
-                                <i class="fa-solid fa-download mr-1"></i>Download GPX
+                            <button id="btn-download-gpx" type="button" class="text-xs px-2 py-1 rounded bg-darkbg border border-darkborder hover:bg-gold/10 text-gold hover:text-white transition" title="Download GPX">
+                                <i aria-hidden="true" class="fa-solid fa-download mr-1"></i>Download GPX
                             </button>
                         </div>
             </div>
@@ -308,7 +319,7 @@
                 "type": "equirectangular",
                 "panorama": imagePath,
                 "autoLoad": true,
-                "autoRotate": -2, // Smooth counter-clockwise auto rotate
+                "autoRotate": matchMedia('(prefers-reduced-motion: reduce)').matches ? false : -2, // Respect reduced motion, otherwise smooth auto rotate
                 "compass": false,
                 "showZoomCtrl": false, // Handled via our custom dark UI toolbar
                 "showFullscreenCtrl": false,
@@ -393,14 +404,14 @@
             const titleElem = document.getElementById('viewer-title');
 
             if (sourceKey === 'chapman360.webp') {
-                btnPrimary.className = "px-2.5 py-1 rounded bg-gold/20 text-gold font-medium border border-gold/30";
-                btnDemo.className = "px-2.5 py-1 rounded bg-darkbg text-gray-400 border border-darkborder hover:text-white";
-                titleElem.innerText = "Chapman 360 Panorama";
+                if (btnPrimary) btnPrimary.className = "px-2.5 py-1 rounded bg-gold/20 text-gold font-medium border border-gold/30";
+                if (btnDemo) btnDemo.className = "px-2.5 py-1 rounded bg-darkbg text-gray-400 border border-darkborder hover:text-white";
+                if (titleElem) titleElem.innerText = "Chapman 360 Panorama";
                 initPanorama(PRIMARY_IMAGE);
             } else {
-                btnDemo.className = "px-2.5 py-1 rounded bg-gold/20 text-gold font-medium border border-gold/30";
-                btnPrimary.className = "px-2.5 py-1 rounded bg-darkbg text-gray-400 border border-darkborder hover:text-white";
-                titleElem.innerText = "360° Demo Panorama";
+                if (btnDemo) btnDemo.className = "px-2.5 py-1 rounded bg-gold/20 text-gold font-medium border border-gold/30";
+                if (btnPrimary) btnPrimary.className = "px-2.5 py-1 rounded bg-darkbg text-gray-400 border border-darkborder hover:text-white";
+                if (titleElem) titleElem.innerText = "360° Demo Panorama";
                 initPanorama(DEMO_FALLBACK_IMAGE);
             }
         }
@@ -411,7 +422,11 @@
         function showToast(message) {
             const toast = document.createElement('div');
             toast.className = "fixed top-5 right-5 bg-darkcard text-gold border border-gold/40 px-4 py-2.5 rounded-lg text-xs shadow-2xl z-50 transition-opacity duration-300 opacity-100 flex items-center gap-2";
-            toast.innerHTML = `<i class="fa-solid fa-circle-info"></i> ${message}`;
+            toast.setAttribute('role', 'status');
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid fa-circle-info';
+            icon.setAttribute('aria-hidden', 'true');
+            toast.append(icon, document.createTextNode(' ' + message));
             document.body.appendChild(toast);
 
             setTimeout(() => {
@@ -421,9 +436,9 @@
         }
 
         // Initialize on DOM load
-        window.onload = function() {
+        window.addEventListener('load', () => {
             initPanorama(PRIMARY_IMAGE);
-        };
+        });
 
         /**
          * Try to determine whether the pannellum viewer is actually auto-rotating.
@@ -616,6 +631,17 @@
         }
 
         // Compass widget removed; related JS cleaned up
+    
+        // Wire the controls without inline handlers (keeps the page CSP-friendly).
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('btn-autorotate')?.addEventListener('click', toggleAutoRotate);
+            document.getElementById('btn-reset-view')?.addEventListener('click', resetView);
+            document.getElementById('btn-zoom-in')?.addEventListener('click', zoomIn);
+            document.getElementById('btn-zoom-out')?.addEventListener('click', zoomOut);
+            document.getElementById('btn-fullscreen')?.addEventListener('click', toggleFullscreen);
+            document.getElementById('btn-download-gpx')?.addEventListener('click', downloadGpx);
+        });
+
     </script>
     <script data-goatcounter="https://chapman.goatcounter.com/count"
         async src="//gc.zgo.at/count.js"></script>

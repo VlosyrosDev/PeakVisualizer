@@ -2,10 +2,15 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Interactive 3D relief map of Mauritius: explore every summit, filter peaks by elevation, search coordinates and inspect mountain details." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23c5a66e' d='M2 26 12 8l5 8 4-6 9 16z'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#111111" />
+  <meta name="color-scheme" content="dark" />
   <title>Mauritius 3D Peak Visualizer</title>
   <style>
     :root {
+      color-scheme: dark;
       --bg-color: #111111;
       --panel-bg: rgba(22, 22, 22, 0.88);
       --panel-border: #262626;
@@ -16,43 +21,70 @@
       --text-main: #e5e5e5;
       --text-muted: #a3a3a3;
       --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      /* Fall back to 0px where env() is unsupported, then use real insets. */
+      --safe-top: 0px;
+      --safe-right: 0px;
+      --safe-bottom: 0px;
+      --safe-left: 0px;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
     }
 
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      user-select: none;
-      -webkit-user-select: none;
       -webkit-tap-highlight-color: transparent;
     }
 
     body, html {
       width: 100%;
       height: 100%;
+      height: 100dvh;
       overflow: hidden;
+      overscroll-behavior: none;
       background-color: var(--bg-color);
       font-family: var(--font-family);
       color: var(--text-main);
-      touch-action: none;
+      /* Page-level pinch zoom stays available; map gestures are confined below. */
+      touch-action: manipulation;
+    }
+
+    /* Keep canvas gestures from selecting UI chrome, but let people select
+       and copy details such as peak names and coordinates. */
+    body {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    input,
+    textarea,
+    select,
+    .inspector-card,
+    .inspector-card * {
+      user-select: text;
+      -webkit-user-select: text;
     }
 
     #webgl-container {
+      touch-action: none;
+      /* The 3D viewport owns drag/pinch so the browser does not scroll the page. */
       position: absolute;
       top: 0;
       left: 0;
       width: 100%;
       height: 100%;
       z-index: 1;
-      touch-action: none;
     }
 
     /* Floating Header */
     .top-bar {
       position: absolute;
-      top: 14px;
-      left: 14px;
-      right: 14px;
+      top: calc(14px + var(--safe-top));
+      left: calc(14px + var(--safe-left));
+      right: calc(14px + var(--safe-right));
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -174,23 +206,39 @@
       border-radius: 12px;
       max-height: 220px;
       overflow-y: auto;
-      display: none;
       box-shadow: 0 12px 36px rgba(0, 0, 0, 0.7);
       z-index: 25;
     }
 
+    .search-results[hidden] {
+      display: none;
+    }
+
     .search-item {
+      width: 100%;
       padding: 10px 14px;
+      font: inherit;
       font-size: 13px;
+      color: inherit;
+      background: none;
+      border: 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      text-align: left;
       cursor: pointer;
       display: flex;
       justify-content: space-between;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      gap: 12px;
       transition: background 0.15s;
     }
 
-    .search-item:hover, .search-item:active {
+    .search-item:hover, .search-item:active,
+    .search-item[aria-selected="true"] {
       background: rgba(161, 127, 72, 0.25);
+    }
+
+    .search-item[aria-disabled="true"] {
+      color: var(--text-muted);
+      cursor: default;
     }
 
     .search-item .item-elev {
@@ -201,10 +249,10 @@
     /* Control Sidebar / Mobile Drawer */
     .controls-panel {
       position: absolute;
-      top: 76px;
-      left: 14px;
+      top: calc(76px + var(--safe-top));
+      left: calc(14px + var(--safe-left));
       width: 310px;
-      max-height: calc(100% - 94px);
+      max-height: calc(100% - 94px - var(--safe-top));
       background: var(--panel-bg);
       border: 1px solid var(--panel-border);
       backdrop-filter: blur(20px);
@@ -225,17 +273,31 @@
 
     .drawer-handle {
       display: none;
+      width: 100%;
+      height: 22px;
+      padding: 0;
+      border: 0;
+      background: none;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 2px auto;
+      touch-action: manipulation;
+    }
+
+    .drawer-handle::before {
+      content: "";
+      display: block;
       width: 40px;
       height: 4px;
-      background: rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.28);
       border-radius: 2px;
-      margin: 0 auto 12px auto;
     }
 
     .toggle-panel-btn {
       position: absolute;
-      left: 14px;
-      bottom: 18px;
+      left: calc(14px + var(--safe-left));
+      bottom: calc(18px + var(--safe-bottom));
       background: var(--panel-bg);
       border: 1px solid var(--panel-border);
       color: var(--text-main);
@@ -412,9 +474,11 @@
       color: var(--text-main);
       padding: 6px 11px;
       border-radius: 8px;
+      font: inherit;
       font-size: 11px;
       cursor: pointer;
       transition: all 0.15s;
+      touch-action: manipulation;
     }
 
     .chip:hover {
@@ -424,6 +488,7 @@
     .chip.active {
       background: var(--accent-blue);
       border-color: var(--accent-blue);
+      color: #111111;
       font-weight: 600;
     }
 
@@ -440,15 +505,24 @@
       color: var(--text-main);
       padding: 8px 10px;
       border-radius: 8px;
+      font-family: inherit;
       font-size: 11px;
       cursor: pointer;
       text-align: center;
       transition: all 0.15s;
+      touch-action: manipulation;
     }
 
     .preset-btn:hover {
       background: rgba(161, 127, 72, 0.25);
       border-color: rgba(161, 127, 72, 0.5);
+    }
+
+    /* Pressed camera view: persistent visual state for the active preset */
+    .preset-btn[aria-pressed="true"] {
+      background: rgba(161, 127, 72, 0.22);
+      border-color: rgba(161, 127, 72, 0.55);
+      color: #f3e7cf;
     }
 
     /* Keyboard Help Box */
@@ -764,7 +838,7 @@
       }
 
       .drawer-handle {
-        display: block;
+        display: flex;
       }
 
       .controls-help {
@@ -786,6 +860,7 @@
         bottom: 132px;
         width: auto;
         max-height: calc(100vh - 225px);
+        max-height: calc(100dvh - 225px);
         overflow-y: auto;
         border-radius: 18px;
         padding: 15px;
@@ -833,16 +908,52 @@
       }
     }
 
-    /* Scrollbars */
-    ::-webkit-scrollbar { width: 5px; }
-    ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.1); }
-    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 3px; }
+    /* Scrollbars: standard properties, with a legacy WebKit fallback. */
+    :root {
+      scrollbar-width: thin;
+      scrollbar-color: rgba(255, 255, 255, 0.34) rgba(0, 0, 0, 0.12);
+    }
+
+    @supports not (scrollbar-color: auto) {
+      ::-webkit-scrollbar { width: 5px; }
+      ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.12); }
+      ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.34); border-radius: 3px; }
+    }
+
+    /* Visible focus for keyboard users on all interactive controls. */
+    :focus-visible {
+      outline: 2px solid var(--accent-gold);
+      outline-offset: 2px;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
 
     /* My Location Button */
     .locate-btn {
       position: absolute;
-      right: 14px;
-      bottom: 18px;
+      right: calc(14px + var(--safe-right));
+      bottom: calc(18px + var(--safe-bottom));
       background: var(--panel-bg);
       border: 1px solid var(--panel-border);
       color: var(--text-main);
@@ -933,8 +1044,8 @@
 
     @media (max-width: 768px) {
       .locate-btn {
-        bottom: 14px;
-        right: 14px;
+        bottom: calc(14px + var(--safe-bottom));
+        right: calc(14px + var(--safe-right));
         padding: 10px 16px;
         font-size: 12px;
         border-radius: 22px;
@@ -959,55 +1070,75 @@
   <script src="lib/three.min.js"></script>
   <script src="lib/OrbitControls.js"></script>
   <script src="lib/CSS2DRenderer.js"></script>
-  <!-- Data assets -->
+  <!-- Data assets: independent, so the loader fetches them in parallel. -->
   <script>
     // Decide once at load; resizing must not switch coordinates or data underneath the scene.
     const MOBILE_QUALITY = matchMedia('(pointer: coarse)').matches || innerWidth < 768;
-    document.write('<script src="' + (MOBILE_QUALITY ? 'texture-mobile.js' : 'texture_data.js') + '"><\/script>');
-    document.write('<script src="' + (MOBILE_QUALITY ? 'data-mobile.js' : 'data.js') + '"><\/script>');
+    const PEAK_ASSET_SOURCES = [
+      MOBILE_QUALITY ? 'texture-mobile.js' : 'texture_data.js',
+      MOBILE_QUALITY ? 'data-mobile.js' : 'data.js',
+      'peaks.js'
+    ];
+    // These three assets are independent, so fetch them in parallel; the app
+    // still waits for every one of them before it builds the scene.
+    window.__peakDataReady = Promise.all(PEAK_ASSET_SOURCES.map(src => new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = src;
+      script.onload = resolve;
+      script.onerror = () => reject(new Error('Failed to load ' + script.src));
+      document.head.append(script);
+    })));
   </script>
-  <script src="peaks.js"></script>
 
   <!-- GoatCounter Analytics (Private to vlosyros dashboard) -->
   <script data-goatcounter="https://vlosyros.goatcounter.com/count"
-          async src="//gc.zgo.at/count.js"></script>
+          async src="https://gc.zgo.at/count.js"></script>
 </head>
 <body>
 
   <!-- Loading Screen -->
-  <div id="loading-overlay">
-    <div class="spinner"></div>
+  <div id="loading-overlay" role="status" aria-live="polite">
+    <div class="spinner" aria-hidden="true"></div>
     <div class="loading-text">Loading 3D Topography...</div>
-    <div class="loading-sub">Applying mountain relief shading & satellite drape</div>
+    <div class="loading-sub">Applying mountain relief shading &amp; satellite drape</div>
   </div>
 
-  <!-- 3D Canvas -->
-  <div id="webgl-container"></div>
-
   <!-- Top Floating Bar -->
-  <div class="top-bar">
+  <header class="top-bar">
     <div class="brand-card">
-      <div class="brand-title">
+      <h1 class="brand-title">
         MAURITIUS 3D PEAKS <span class="badge">3D Relief</span>
-      </div>
-      <div class="brand-sub">High-Resolution DEM & Satellite Topography</div>
+      </h1>
+      <div class="brand-sub">High-Resolution DEM &amp; Satellite Topography</div>
     </div>
 
     <div class="search-container">
-      <span class="search-icon">🔍</span>
-      <input type="text" id="peak-search" class="search-input" placeholder="Search peaks or coordinates (e.g. -20.16, 57.56)..." />
-      <div id="search-results" class="search-results"></div>
+      <span class="search-icon" aria-hidden="true">🔍</span>
+      <label class="sr-only" for="peak-search">Search peaks or coordinates</label>
+      <input type="text" id="peak-search" class="search-input"
+             placeholder="Search peaks or coordinates (e.g. -20.16, 57.56)..."
+             role="combobox" aria-expanded="false" aria-controls="search-results"
+             aria-autocomplete="list" autocomplete="off" autocapitalize="none"
+             spellcheck="false" enterkeyhint="search" />
+      <div id="search-results" class="search-results" role="listbox"
+           aria-label="Search results" hidden></div>
     </div>
 
     <nav class="site-nav" aria-label="Primary navigation">
       <a href="./" aria-current="page">Map</a>
       <a href="charted-peaks/">Chartered Peaks</a>
     </nav>
-  </div>
+  </header>
+
+
+  <!-- 3D Canvas -->
+  <main id="webgl-container" aria-label="Interactive 3D terrain map of Mauritius">
+    <p class="sr-only">Use drag to orbit, scroll or pinch to zoom, and the arrow keys to pan. Peak labels are buttons that open details.</p>
+  </main>
 
   <!-- Controls Panel (Desktop Sidebar / Mobile Drawer) -->
-  <div class="controls-panel collapsed" id="controls-panel">
-    <div class="drawer-handle" onclick="toggleSidebar()"></div>
+  <aside class="controls-panel collapsed" id="controls-panel" aria-label="Map filters and settings" inert>
+    <button class="drawer-handle" id="drawer-handle" type="button" aria-label="Close filters and settings"></button>
 
     <div class="counter-badge">
       <div>
@@ -1021,12 +1152,12 @@
     </div>
 
     <!-- Quick Filter Chips -->
-    <div class="section-title">Quick Filters</div>
-    <div class="chip-group">
-      <div class="chip active" onclick="applyQuickFilter('all', this)">All Peaks</div>
-      <div class="chip" onclick="applyQuickFilter('named', this)">Named Only</div>
-      <div class="chip" onclick="applyQuickFilter('high', this)">> 500m</div>
-      <div class="chip" onclick="applyQuickFilter('top10', this)">Top 10</div>
+    <div class="section-title" id="quick-filters-title">Quick Filters</div>
+    <div class="chip-group" role="group" aria-labelledby="quick-filters-title">
+      <button class="chip active" type="button" data-quick-filter="all" aria-pressed="true">All Peaks</button>
+      <button class="chip" type="button" data-quick-filter="named" aria-pressed="false">Named Only</button>
+      <button class="chip" type="button" data-quick-filter="high" aria-pressed="false">&gt; 500m</button>
+      <button class="chip" type="button" data-quick-filter="top10" aria-pressed="false">Top 10</button>
     </div>
 
     <label class="toggle-row">
@@ -1038,25 +1169,25 @@
     </label>
 
     <!-- Camera Views: placed early so it remains clear of mobile map controls -->
-    <div class="section-title">Camera Views</div>
-    <div class="preset-grid">
-      <button class="preset-btn" onclick="setCameraView('overview')">🏝️ Island View</button>
-      <button class="preset-btn" onclick="setCameraView('portlouis')">🏙️ Port Louis Range</button>
-      <button class="preset-btn" onclick="setCameraView('southwest')">⛰️ Black River Gorges</button>
-      <button class="preset-btn" onclick="setCameraView('topdown')">🗺️ Top-Down Map</button>
+    <div class="section-title" id="camera-views-title">Camera Views</div>
+    <div class="preset-grid" role="group" aria-labelledby="camera-views-title">
+      <button class="preset-btn" type="button" data-camera-view="overview" aria-pressed="true">🏝️ Island View</button>
+      <button class="preset-btn" type="button" data-camera-view="portlouis" aria-pressed="false">🏙️ Port Louis Range</button>
+      <button class="preset-btn" type="button" data-camera-view="southwest" aria-pressed="false">⛰️ Black River Gorges</button>
+      <button class="preset-btn" type="button" data-camera-view="topdown" aria-pressed="false">🗺️ Top-Down Map</button>
     </div>
 
-    <button class="preset-btn" id="reset-settings-btn" onclick="resetMapSettings()" style="width:100%; margin-top:12px;">↺ Reset map & settings</button>
+    <button class="preset-btn" id="reset-settings-btn" type="button" style="width:100%; margin-top:12px;">↺ Reset map &amp; settings</button>
 
     <div id="fly-controls" hidden>
       <div class="section-title">Navigation Mode</div>
       <div class="camera-mode-buttons">
-        <button class="preset-btn" id="orbit-mode-btn" aria-pressed="true">Orbit / Map</button>
-        <button class="preset-btn" id="fps-mode-btn" aria-pressed="false">FPS Fly</button>
+        <button class="preset-btn" id="orbit-mode-btn" type="button" aria-pressed="true">Orbit / Map</button>
+        <button class="preset-btn" id="fps-mode-btn" type="button" aria-pressed="false">FPS Fly</button>
       </div>
       <div class="slider-group">
         <label class="slider-label" for="fly-speed-slider"><span>Fly Speed</span><span class="slider-value" id="fly-speed-val">200 m/s</span></label>
-        <input type="range" id="fly-speed-slider" min="0" max="100" value="50" step="1" />
+        <input type="range" id="fly-speed-slider" aria-label="Fly speed" min="0" max="100" value="50" step="1" />
       </div>
       <div class="fly-help" id="fly-status" role="status">WASD to fly · Mouse to look · Space / Ctrl up / down · Shift faster · Esc to return</div>
     </div>
@@ -1068,7 +1199,7 @@
         <span>Min Elevation</span>
         <span class="slider-value" id="min-elev-val">0 m</span>
       </div>
-      <input type="range" id="min-elev-slider" min="0" max="820" value="0" step="5" />
+      <input type="range" id="min-elev-slider" aria-label="Minimum elevation in meters" min="0" max="820" value="0" step="5" />
     </div>
 
     <div class="slider-group">
@@ -1076,7 +1207,7 @@
         <span>Z Vertical Exaggeration</span>
         <span class="slider-value" id="z-exag-val">2.2×</span>
       </div>
-      <input type="range" id="z-exag-slider" min="1.0" max="4.0" value="2.2" step="0.1" />
+      <input type="range" id="z-exag-slider" aria-label="Vertical exaggeration" min="1.0" max="4.0" value="2.2" step="0.1" />
     </div>
 
     <div class="slider-group">
@@ -1084,7 +1215,7 @@
         <span>Relief Strength</span>
         <span class="slider-value" id="contrast-val">75%</span>
       </div>
-      <input type="range" id="contrast-slider" min="0" max="100" value="75" step="5" />
+      <input type="range" id="contrast-slider" aria-label="Relief strength in percent" min="0" max="100" value="75" step="5" />
     </div>
 
     <div class="slider-group">
@@ -1092,7 +1223,7 @@
         <span>Peak Marker Size</span>
         <span class="slider-value" id="marker-size-val">100%</span>
       </div>
-      <input type="range" id="marker-size-slider" min="40" max="180" value="100" step="5" />
+      <input type="range" id="marker-size-slider" aria-label="Peak marker size in percent" min="40" max="180" value="100" step="5" />
     </div>
 
     <!-- Toggles -->
@@ -1123,35 +1254,37 @@
       • Arrows: Map flight<br/>
       • <kbd>Q</kbd> / <kbd>E</kbd>: Altitude
     </div>
-  </div>
+  </aside>
 
   <!-- Toggle Sidebar Button -->
-  <div id="fly-overlay"><span>FPS Fly · WASD · Space / Ctrl · Shift faster · Esc to return</span></div>
-  <button class="toggle-panel-btn" onclick="toggleSidebar()">
-    <span id="panel-btn-icon">⚙️</span> <span id="panel-btn-text">Filters & Settings</span>
+  <div id="fly-overlay" aria-hidden="true"><span>FPS Fly · WASD · Space / Ctrl · Shift faster · Esc to return</span></div>
+  <button class="toggle-panel-btn" id="toggle-panel-btn" type="button"
+          aria-controls="controls-panel" aria-expanded="false"
+          aria-label="Open filters and settings">
+    <span id="panel-btn-icon" aria-hidden="true">⚙️</span> <span id="panel-btn-text">Filters &amp; Settings</span>
   </button>
 
   <!-- My Location Button -->
-  <button class="locate-btn" id="locate-btn" onclick="toggleUserLocation()">
-    📍 <span>My Location</span>
+  <button class="locate-btn" id="locate-btn" type="button" aria-pressed="false">
+    <span aria-hidden="true">📍</span> <span>My Location</span>
   </button>
-  <button class="locate-btn locate-focus-btn" id="focus-location-btn" onclick="focusUserLocation()">
-    🎯 <span>Center on me</span>
+  <button class="locate-btn locate-focus-btn" id="focus-location-btn" type="button">
+    <span aria-hidden="true">🎯</span> <span>Center on me</span>
   </button>
 
   <!-- GPS Status Pill -->
-  <div class="gps-status" id="gps-status">
-    <span class="gps-dot"></span>
+  <div class="gps-status" id="gps-status" role="status" aria-live="polite">
+    <span class="gps-dot" aria-hidden="true"></span>
     <span id="gps-status-text">Acquiring GPS…</span>
   </div>
   <!-- Inspector Card -->
-  <div class="inspector-card" id="inspector-card">
+  <aside class="inspector-card" id="inspector-card" aria-labelledby="insp-name">
     <div class="inspector-header">
       <div>
-        <div class="inspector-title" id="insp-name">Pieter Both</div>
+        <h2 class="inspector-title" id="insp-name">Pieter Both</h2>
         <div id="insp-tag" class="inspector-tag">Protected Peak</div>
       </div>
-      <button class="inspector-close" onclick="closeInspector()">✕</button>
+      <button class="inspector-close" id="inspector-close-btn" type="button" aria-label="Close peak details">✕</button>
     </div>
 
     <div class="inspector-metric-row">
@@ -1167,11 +1300,13 @@
 
     <div class="inspector-actions">
       <button class="btn-action btn-copy-coords" id="insp-copy-coords-btn" type="button">Copy Coordinates</button>
-      <a href="#" target="_blank" class="btn-action btn-link" id="insp-url-btn">Hike Info</a>
+      <a href="#" target="_blank" rel="noopener noreferrer" class="btn-action btn-link" id="insp-url-btn">Hike Info</a>
     </div>
-  </div>
+  </aside>
 
   <script>
+    // The app script executes only after the async THREE/terrain assets are ready.
+    window.__startPeakApp = function () {
     // =========================================================================
     // 1. Scene Setup & High-Performance Scale Configuration
     // =========================================================================
@@ -1341,7 +1476,10 @@
 
       // Desktop starts open, Mobile starts collapsed
       if (!isMobile) {
-        document.getElementById('controls-panel').classList.remove('collapsed');
+        const panel = document.getElementById('controls-panel');
+        panel.classList.remove('collapsed');
+        panel.inert = false;
+        document.getElementById('toggle-panel-btn').setAttribute('aria-expanded', 'true');
       }
 
       // Hide loading screen
@@ -1617,7 +1755,6 @@
           div.style.pointerEvents = 'auto';
           div.className = 'peak-label-badge';
           div.dataset.peakIndex = i;
-          div.setAttribute('role', 'button');
           div.setAttribute('aria-label', `Select ${peak.name}`);
           div.tabIndex = 0;
           // Label gestures must never reach map navigation/raycast handlers.
@@ -1632,7 +1769,13 @@
           div.addEventListener('keydown', e => {
             if (e.key === 'Enter' || e.key === ' ') e.stopPropagation();
           });
-          div.innerHTML = `<span>${peak.name}</span><span class="elev-tag">${Math.round(peak.elev)}m</span>`;
+          const nameSpan = document.createElement('span');
+          nameSpan.textContent = peak.name;
+          div.appendChild(nameSpan);
+          const elevTag = document.createElement('span');
+          elevTag.className = 'elev-tag';
+          elevTag.textContent = Math.round(peak.elev) + 'm';
+          div.appendChild(elevTag);
 
           const wx = peak.x * SCALE;
           const wz = peak.z * SCALE;
@@ -1919,6 +2062,13 @@ function setCameraView(preset, animateCam = true) {
 
   if (!camPos || !targetLook) return; // Guard against unknown presets
 
+  // Reflect the active preset for sighted and assistive-tech users.
+  document.querySelectorAll('[data-camera-view]').forEach((btn) => {
+    const active = btn.dataset.cameraView === preset;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-pressed', String(active));
+  });
+
   if (animateCam) {
     startPresetFlight(camPos, targetLook);
   } else {
@@ -2104,19 +2254,24 @@ function clearCoordMarker() {
 }
 
 
-function copyPeakCoordinates(index) {
+async function copyPeakCoordinates(index) {
   const peak = PEAKS[index];
   const text = `${peak.lat}, ${peak.lon}`;
   const btn = document.getElementById('insp-copy-coords-btn');
 
   const defaultLabel = 'Copy Coordinates';
 
-  navigator.clipboard.writeText(text).then(() => {
+  try {
+    await navigator.clipboard.writeText(text);
     btn.textContent = '✓ Copied';
-    setTimeout(() => {
-      btn.textContent = defaultLabel;
-    }, 1500);
-  });
+  } catch (err) {
+    // Clipboard access can be denied (insecure context, permissions, file://).
+    console.error('Could not copy coordinates:', err);
+    btn.textContent = 'Copy failed';
+  }
+  setTimeout(() => {
+    btn.textContent = defaultLabel;
+  }, 1500);
 }
 
     // =========================================================================
@@ -2210,7 +2365,6 @@ function copyPeakCoordinates(index) {
         urlBtn.style.display = 'none';
       }
 
-      document.getElementById('insp-copy-coords-btn').onclick = () => copyPeakCoordinates(index);
       document.getElementById('inspector-card').style.display = 'block';
 
       recordPeakInspection();
@@ -2234,54 +2388,96 @@ function copyPeakCoordinates(index) {
     // =========================================================================
     const searchInput = document.getElementById('peak-search');
     const searchResults = document.getElementById('search-results');
+    let searchOptions = [];
+    let activeSearchIndex = -1;
 
     function formatCoordLabel(lat, lon) {
       return `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
     }
 
+    function closeSearchResults() {
+      searchResults.hidden = true;
+      searchInput.setAttribute('aria-expanded', 'false');
+      searchInput.removeAttribute('aria-activedescendant');
+      searchOptions = [];
+      activeSearchIndex = -1;
+    }
+
+    function setActiveSearchOption(index) {
+      if (searchOptions.length === 0) return;
+      activeSearchIndex = Math.max(0, Math.min(index, searchOptions.length - 1));
+      searchOptions.forEach((option, i) => {
+        option.setAttribute('aria-selected', String(i === activeSearchIndex));
+      });
+      const option = searchOptions[activeSearchIndex];
+      searchInput.setAttribute('aria-activedescendant', option.id);
+      option.scrollIntoView({ block: 'nearest' });
+    }
+
+    function createSearchOption({ label, meta, message, onSelect }) {
+      const row = document.createElement('div');
+      row.className = 'search-item';
+      row.id = 'search-option-' + (searchOptions.length + searchResults.childElementCount);
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', 'false');
+      row.tabIndex = -1;
+      if (message) {
+        row.textContent = message;
+        row.setAttribute('aria-disabled', 'true');
+      } else {
+        const labelEl = document.createElement('span');
+        labelEl.textContent = label;
+        const metaEl = document.createElement('span');
+        metaEl.className = 'item-elev';
+        metaEl.textContent = meta;
+        row.append(labelEl, metaEl);
+        row.addEventListener('click', onSelect);
+        searchOptions.push(row);
+      }
+      searchResults.append(row);
+    }
+
     function renderSearchResults(rawQuery) {
       const q = rawQuery.toLowerCase().trim();
       if (!q) {
-        searchResults.style.display = 'none';
+        closeSearchResults();
         return;
       }
 
-      const coordMatch = parseCoordinates(rawQuery);
-      const items = [];
+      searchResults.replaceChildren();
+      searchOptions = [];
+      activeSearchIndex = -1;
 
+      const coordMatch = parseCoordinates(rawQuery);
       if (coordMatch) {
         const onMap = coordinatesOnTerrain(coordMatch.lat, coordMatch.lon);
         const label = formatCoordLabel(coordMatch.lat, coordMatch.lon);
         if (onMap) {
-          items.push(`
-            <div class="search-item" onclick="onSearchSelectCoords(${coordMatch.lat}, ${coordMatch.lon})">
-              <span>Go to ${label}</span>
-              <span class="item-elev">coords</span>
-            </div>
-          `);
+          createSearchOption({
+            label: 'Go to ' + label,
+            meta: 'coords',
+            onSelect: () => onSearchSelectCoords(coordMatch.lat, coordMatch.lon)
+          });
         } else {
-          items.push(
-            `<div class="search-item" style="color:var(--text-muted);cursor:default;">${label} is outside this map</div>`
-          );
+          createSearchOption({ message: label + ' is outside this map' });
         }
       }
 
       const matches = PEAKS.filter(p => p.isNamed && p.lowerName.includes(q)).slice(0, 8);
-      for (const p of matches) {
-        items.push(`
-          <div class="search-item" onclick="onSearchSelect(${p.id})">
-            <span>${p.name}</span>
-            <span class="item-elev">${Math.round(p.elev)}m</span>
-          </div>
-        `);
+      for (const peak of matches) {
+        createSearchOption({
+          label: peak.name,
+          meta: Math.round(peak.elev) + 'm',
+          onSelect: () => onSearchSelect(peak.id)
+        });
       }
 
-      if (items.length === 0) {
-        searchResults.innerHTML = '<div class="search-item" style="color:var(--text-muted);">No matching peaks or coordinates</div>';
-      } else {
-        searchResults.innerHTML = items.join('');
+      if (searchResults.childElementCount === 0) {
+        createSearchOption({ message: 'No matching peaks or coordinates' });
       }
-      searchResults.style.display = 'block';
+
+      searchResults.hidden = false;
+      searchInput.setAttribute('aria-expanded', 'true');
     }
 
     searchInput.addEventListener('input', (e) => {
@@ -2289,31 +2485,56 @@ function copyPeakCoordinates(index) {
     });
 
     searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeSearchResults();
+        return;
+      }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        if (searchResults.hidden) return;
+        e.preventDefault();
+        const delta = e.key === 'ArrowDown' ? 1 : -1;
+        if (activeSearchIndex === -1) {
+          setActiveSearchOption(delta === 1 ? 0 : searchOptions.length - 1);
+        } else {
+          setActiveSearchOption(activeSearchIndex + delta);
+        }
+        return;
+      }
       if (e.key !== 'Enter') return;
+      if (activeSearchIndex >= 0 && searchOptions[activeSearchIndex]) {
+        e.preventDefault();
+        searchOptions[activeSearchIndex].click();
+        return;
+      }
+      // Enter with no arrow-key selection commits the top suggestion, which is
+      // what people expect from a search field.
+      if (searchOptions.length > 0) {
+        e.preventDefault();
+        searchOptions[0].click();
+        return;
+      }
       const coordMatch = parseCoordinates(searchInput.value);
       if (!coordMatch || !flyToCoordinates(coordMatch.lat, coordMatch.lon)) return;
       e.preventDefault();
-      searchResults.style.display = 'none';
+      closeSearchResults();
       searchInput.value = formatCoordLabel(coordMatch.lat, coordMatch.lon);
       placeCoordMarker(coordMatch.lat, coordMatch.lon);
       trackAnalyticsEvent('search_coords', { query: searchInput.value });
     });
 
     document.addEventListener('click', (e) => {
-      if (!e.target.closest('.search-container')) {
-        searchResults.style.display = 'none';
-      }
+      if (!e.target.closest('.search-container')) closeSearchResults();
     });
 
     function onSearchSelect(id) {
-      searchResults.style.display = 'none';
+      closeSearchResults();
       searchInput.value = PEAKS[id].name;
       trackAnalyticsEvent('search_peak', { query: PEAKS[id].name });
       flyToPeak(id);
     }
 
     function onSearchSelectCoords(lat, lon) {
-      searchResults.style.display = 'none';
+      closeSearchResults();
       searchInput.value = formatCoordLabel(lat, lon);
       trackAnalyticsEvent('search_coords', { query: searchInput.value });
       flyToCoordinates(lat, lon);
@@ -2323,6 +2544,24 @@ function copyPeakCoordinates(index) {
     // =========================================================================
     // 9. UI Controls Event Listeners
     // =========================================================================
+    document.querySelectorAll('[data-quick-filter]').forEach((chip) => {
+      chip.addEventListener('click', () => applyQuickFilter(chip.dataset.quickFilter, chip));
+    });
+
+    document.querySelectorAll('[data-camera-view]').forEach((button) => {
+      button.addEventListener('click', () => setCameraView(button.dataset.cameraView));
+    });
+
+    document.getElementById('reset-settings-btn').addEventListener('click', resetMapSettings);
+    document.getElementById('toggle-panel-btn').addEventListener('click', toggleSidebar);
+    document.getElementById('drawer-handle').addEventListener('click', toggleSidebar);
+    document.getElementById('inspector-close-btn').addEventListener('click', closeInspector);
+    document.getElementById('insp-copy-coords-btn').addEventListener('click', () => {
+      if (selectedPeakIndex >= 0) copyPeakCoordinates(selectedPeakIndex);
+    });
+    document.getElementById('locate-btn').addEventListener('click', toggleUserLocation);
+    document.getElementById('focus-location-btn').addEventListener('click', focusUserLocation);
+
     const elevSlider = document.getElementById('min-elev-slider');
     elevSlider.addEventListener('input', (e) => {
       currentMinElev = parseFloat(e.target.value);
@@ -2376,12 +2615,12 @@ function copyPeakCoordinates(index) {
       stopUserLocation();
       closeInspector();
       searchInput.value = '';
-      searchResults.style.display = 'none';
+      closeSearchResults();
       showCompletedOnly = false;
       showLabels = true;
       document.getElementById('toggle-completed').checked = false;
       document.getElementById('toggle-labels').checked = true;
-      applyQuickFilter('all', document.querySelector('.chip'));
+      applyQuickFilter('all', document.querySelector('[data-quick-filter="all"]'));
       zSlider.value = zSlider.defaultValue;
       updateZExaggeration(Number(zSlider.value));
       contrastSlider.value = contrastSlider.defaultValue;
@@ -2432,21 +2671,31 @@ function copyPeakCoordinates(index) {
       }
 
       document.getElementById('min-elev-val').textContent = Math.round(currentMinElev) + ' m';
+      document.querySelectorAll('[data-quick-filter]').forEach((chip) => {
+        chip.setAttribute('aria-pressed', String(chip.classList.contains('active')));
+      });
       updatePeakDisplay();
     }
 
     function toggleSidebar() {
       const panel = document.getElementById('controls-panel');
+      const toggleButton = document.getElementById('toggle-panel-btn');
       const isMobile = MOBILE_QUALITY;
 
       if (isMobile) {
         panel.classList.toggle('open');
-        const isOpen = panel.classList.contains('open');
-        const toggleButton = document.querySelector('.toggle-panel-btn');
-        document.getElementById('panel-btn-icon').textContent = isOpen ? '×' : '⚙️';
-        toggleButton.setAttribute('aria-label', isOpen ? 'Close filters and settings' : 'Open filters and settings');
       } else {
         panel.classList.toggle('collapsed');
+      }
+
+      const isOpen = isMobile ? panel.classList.contains('open') : !panel.classList.contains('collapsed');
+      // Keep hidden controls out of the tab order and the accessibility tree.
+      panel.inert = !isOpen;
+      toggleButton.setAttribute('aria-expanded', String(isOpen));
+      toggleButton.setAttribute('aria-label', isOpen ? 'Close filters and settings' : 'Open filters and settings');
+      if (isMobile) {
+        document.getElementById('panel-btn-icon').textContent = isOpen ? '×' : '⚙️';
+        document.getElementById('panel-btn-text').textContent = isOpen ? 'Close' : 'Filters & Settings';
       }
       requestRender();
     }
@@ -2712,6 +2961,14 @@ function copyPeakCoordinates(index) {
       const key = e.key.toLowerCase();
       if (key === 'escape' && fpsActive) { stopFPSFly(); return; }
       if (isTypingTarget(e.target) || isTypingTarget(document.activeElement) || e.metaKey || e.altKey) return;
+      if (key === 'escape' && MOBILE_QUALITY) {
+        const panel = document.getElementById('controls-panel');
+        if (panel.classList.contains('open')) {
+          toggleSidebar();
+          document.getElementById('toggle-panel-btn').focus();
+          return;
+        }
+      }
       if (key === 'escape' && selectedPeakIndex >= 0) closeInspector();
       if (fpsActive) {
         if (document.pointerLockElement !== renderer.domElement || !fpsKeys.has(key)) return;
@@ -3325,10 +3582,32 @@ function copyPeakCoordinates(index) {
         userLocationActive = false;
         stopUserLocation();
       }
+      const locateButton = document.getElementById('locate-btn');
+      locateButton.setAttribute('aria-pressed', String(locateButton.classList.contains('active')));
     }
-    // Initialize when DOM ready
-    window.addEventListener('DOMContentLoaded', initScene);
-    </script>
-    <script data-goatcounter="https://vlosyros.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+
+    // All data and UI are ready: build the scene and wire the first render.
+    initScene();
+    };
+
+    // Start the app once every asset and the DOM are ready.
+
+    Promise.all([
+      new Promise((resolve) => {
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', resolve, { once: true });
+        } else {
+          resolve();
+        }
+      }),
+      window.__peakDataReady
+    ]).then(() => window.__startPeakApp()).catch((err) => {
+      console.error(err);
+      const overlay = document.getElementById('loading-overlay');
+      const title = overlay && overlay.querySelector('.loading-text');
+      const subtitle = overlay && overlay.querySelector('.loading-sub');
+      if (title) title.textContent = 'Could not load the map data';
+      if (subtitle) subtitle.textContent = 'Check your connection and reload the page.';
+    });</script>
 </body>
 </html>
