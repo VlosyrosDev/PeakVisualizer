@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
@@ -6,15 +6,15 @@
   <title>Mauritius 3D Peak Visualizer</title>
   <style>
     :root {
-      --bg-color: #04070d;
-      --panel-bg: rgba(10, 18, 32, 0.88);
-      --panel-border: rgba(255, 255, 255, 0.12);
-      --accent-color: #ff2a55;
-      --accent-green: #2ecc71;
-      --accent-blue: #3498db;
-      --accent-gold: #f39c12;
-      --text-main: #f0f4fc;
-      --text-muted: #8a9bb5;
+      --bg-color: #111111;
+      --panel-bg: rgba(22, 22, 22, 0.88);
+      --panel-border: #262626;
+      --accent-color: #a17f48;
+      --accent-green: #bfa168;
+      --accent-blue: #a17f48;
+      --accent-gold: #bfa168;
+      --text-main: #e5e5e5;
+      --text-muted: #a3a3a3;
       --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
     }
 
@@ -83,7 +83,7 @@
     }
 
     .brand-title .badge {
-      background: linear-gradient(135deg, #ff2a55, #ff6b8b);
+      background: linear-gradient(135deg, #a17f48, #bfa168);
       color: #fff;
       font-size: 10px;
       padding: 2px 7px;
@@ -106,6 +106,34 @@
       max-width: 100%;
     }
 
+    .site-nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      pointer-events: auto;
+      flex-shrink: 0;
+    }
+
+    .site-nav a {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 10px;
+      color: var(--text-main);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 9px 12px;
+      text-decoration: none;
+      transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+    }
+
+    .site-nav a:hover, .site-nav a[aria-current="page"] {
+      border-color: var(--accent-blue);
+      color: #fff;
+      background: rgba(161, 127, 72, 0.2);
+    }
+
     .search-input {
       width: 100%;
       background: var(--panel-bg);
@@ -123,7 +151,7 @@
 
     .search-input:focus {
       border-color: var(--accent-blue);
-      box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.35);
+      box-shadow: 0 0 0 2px rgba(161, 127, 72, 0.35);
     }
 
     .search-icon {
@@ -141,7 +169,7 @@
       top: calc(100% + 6px);
       left: 0;
       right: 0;
-      background: #0b1424;
+      background: #161616;
       border: 1px solid var(--panel-border);
       border-radius: 12px;
       max-height: 220px;
@@ -162,7 +190,7 @@
     }
 
     .search-item:hover, .search-item:active {
-      background: rgba(52, 152, 219, 0.25);
+      background: rgba(161, 127, 72, 0.25);
     }
 
     .search-item .item-elev {
@@ -281,7 +309,7 @@
       justify-content: space-between;
       font-size: 12px;
       margin-bottom: 6px;
-      color: #d1dbe8;
+      color: #d1d1d1;
     }
 
     .slider-value {
@@ -324,7 +352,7 @@
       align-items: center;
       padding: 6px 0;
       font-size: 12px;
-      color: #d1dbe8;
+      color: #d1d1d1;
       cursor: pointer;
     }
 
@@ -419,8 +447,8 @@
     }
 
     .preset-btn:hover {
-      background: rgba(52, 152, 219, 0.25);
-      border-color: rgba(52, 152, 219, 0.5);
+      background: rgba(161, 127, 72, 0.25);
+      border-color: rgba(161, 127, 72, 0.5);
     }
 
     /* Keyboard Help Box */
@@ -526,8 +554,8 @@
       font-size: 11px;
       padding: 3px 8px;
       border-radius: 5px;
-      background: rgba(52, 152, 219, 0.2);
-      color: #70b7f5;
+      background: rgba(161, 127, 72, 0.2);
+      color: #bfa168;
       margin-bottom: 8px;
       margin-top: 8px;
       text-transform: capitalize;
@@ -560,7 +588,7 @@
     }
 
     .btn-copy-coords:hover {
-      background: #ff476d;
+      background: #bfa168;
     }
 
     .btn-link {
@@ -574,7 +602,7 @@
 
     /* CSS2D Peak Badges */
     .peak-label-badge {
-      background: rgba(5, 10, 20, 0.9);
+      background: rgba(17, 17, 17, 0.9);
       border: 1px solid rgba(255, 255, 255, 0.3);
       color: #ffffff;
       padding: 2px 7px;
@@ -608,20 +636,20 @@
     }
 
     .peak-label-badge .elev-tag {
-      color: #2ecc71;
+      color: #bfa168;
       margin-left: 4px;
       font-weight: 600;
     }
 
     .peak-label-badge.selected {
-      background: rgba(8, 16, 32, 0.96);
-      border-color: #ffea00;
-      box-shadow: 0 0 14px rgba(255, 234, 0, 0.6), 0 4px 16px rgba(0, 0, 0, 0.85);
+      background: rgba(22, 22, 22, 0.96);
+      border-color: #bfa168;
+      box-shadow: 0 0 14px rgba(191, 161, 104, 0.6), 0 4px 16px rgba(0, 0, 0, 0.85);
       z-index: 100;
     }
 
     .peak-label-badge.selected .elev-tag {
-      color: #ffea00;
+      color: #bfa168;
     }
 
     .camera-mode-buttons { display: flex; gap: 8px; margin-bottom: 10px; }
@@ -630,13 +658,13 @@
     .fly-help { font-size: 11px; color: var(--text-muted); line-height: 1.6; }
     #fly-overlay { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 15; }
     #fly-overlay::before { content: '+'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: white; font-size: 22px; text-shadow: 0 1px 3px #000; }
-    #fly-overlay span { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); padding: 6px 12px; border-radius: 6px; background: rgba(5,10,20,.85); color: #fff; font-size: 12px; white-space: nowrap; }
+    #fly-overlay span { position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%); padding: 6px 12px; border-radius: 6px; background: rgba(17,17,17,.85); color: #fff; font-size: 12px; white-space: nowrap; }
 
     /* Loading Overlay */
     #loading-overlay {
       position: absolute;
       top: 0; left: 0; right: 0; bottom: 0;
-      background: #04070d;
+      background: #111111;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -663,7 +691,7 @@
       font-size: 15px;
       font-weight: 600;
       letter-spacing: 0.5px;
-      color: #f0f4fc;
+      color: #e5e5e5;
     }
 
     .loading-sub {
@@ -702,6 +730,10 @@
 
       .search-container {
         width: 100%;
+      }
+
+      .site-nav {
+        justify-content: center;
       }
 
       .search-input {
@@ -836,7 +868,7 @@
 
     .locate-btn.active {
       border-color: var(--accent-blue);
-      box-shadow: 0 0 0 2px rgba(52, 152, 219, 0.35), 0 4px 20px rgba(0, 0, 0, 0.4);
+      box-shadow: 0 0 0 2px rgba(161, 127, 72, 0.35), 0 4px 20px rgba(0, 0, 0, 0.4);
     }
 
     .locate-focus-btn {
@@ -966,6 +998,11 @@
       <input type="text" id="peak-search" class="search-input" placeholder="Search peaks or coordinates (e.g. -20.16, 57.56)..." />
       <div id="search-results" class="search-results"></div>
     </div>
+
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="./" aria-current="page">Map</a>
+      <a href="charted-peaks/">Chartered Peaks</a>
+    </nav>
   </div>
 
   <!-- Controls Panel (Desktop Sidebar / Mobile Drawer) -->
@@ -1124,7 +1161,7 @@
       </div>
       <div class="metric-box" id="insp-known-box">
         <div class="metric-label">Known Elevation</div>
-        <div class="metric-val" id="insp-known" style="color: #3498db;">820 m</div>
+        <div class="metric-val" id="insp-known" style="color: #a17f48;">820 m</div>
       </div>
     </div>
 

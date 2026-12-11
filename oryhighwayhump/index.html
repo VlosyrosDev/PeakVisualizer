@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Mont Ory</title>
+    <title>Ory Highway Hump</title>
 
     <!-- Google Fonts: Noto Serif -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -191,8 +191,12 @@
     <!-- Header Section -->
     <header class="max-w-6xl w-full mx-auto mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-darkborder pb-4">
         <div>
-            <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-wide">Mont Ory</h1>
+            <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-wide">Ory Highway Hump</h1>
         </div>
+        <nav class="flex items-center gap-2 text-sm" aria-label="Primary navigation">
+            <a href="../" class="rounded-lg border border-darkborder bg-darkcard px-3 py-2 text-gray-300 transition hover:border-gold hover:text-gold">Map</a>
+            <a href="../charted-peaks/" class="rounded-lg border border-darkborder bg-darkcard px-3 py-2 text-gray-300 transition hover:border-gold hover:text-gold">Chartered Peaks</a>
+        </nav>
     </header>
 
     <!-- Main Viewer Card Section -->
@@ -209,7 +213,7 @@
                         <i class="fa-solid fa-compass text-sm"></i>
                     </div>
                     <div>
-                        <h2 id="viewer-title" class="text-sm font-semibold text-white">Mont Ory Panorama</h2>
+                        <h2 id="viewer-title" class="text-sm font-semibold text-white">Ory Highway Hump Panorama</h2>
                         <p class="text-xs text-gray-400">Drag to look around • Scroll/Pinch to zoom</p>
                     </div>
                 </div>
@@ -390,7 +394,7 @@
             if (sourceKey === 'ory360.webp' || sourceKey === PRIMARY_IMAGE) {
                 if (btnPrimary) btnPrimary.className = "px-2.5 py-1 rounded bg-gold/20 text-gold font-medium border border-gold/30";
                 if (btnDemo) btnDemo.className = "px-2.5 py-1 rounded bg-darkbg text-gray-400 border border-darkborder hover:text-white";
-                if (titleElem) titleElem.innerText = "Mont Ory 360 Panorama";
+                if (titleElem) titleElem.innerText = "Ory Highway Hump 360 Panorama";
                 initPanorama(PRIMARY_IMAGE);
             } else {
                 if (btnDemo) btnDemo.className = "px-2.5 py-1 rounded bg-gold/20 text-gold font-medium border border-gold/30";
@@ -478,8 +482,8 @@
                 return;
             }
 
-            // Center on Mont Ory summit (-20.210555, 57.494444)
-            const ORY_COORDS = [-20.2105549968, 57.4944439987];
+            // Center on Ory Highway Hump summit
+            const ORY_COORDS = [-20.2138882194, 57.4861111539];
             const map = L.map('trail-map', { zoomControl: false }).setView(ORY_COORDS, 14);
             const shell = document.getElementById('trail-map-shell');
             const button = document.getElementById('trail-fullscreen-btn');
@@ -527,7 +531,7 @@
                 attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
             }).addTo(map);
 
-            // Summit marker for Mont Ory
+            // Summit marker for Ory Highway Hump
             L.circleMarker(ORY_COORDS, {
                 radius: 7,
                 fillColor: '#bfa168',
@@ -535,7 +539,7 @@
                 weight: 2,
                 opacity: 1,
                 fillOpacity: 0.9
-            }).addTo(map).bindPopup('<b>Mont Ory</b><br>Summit: 633 m');
+            }).addTo(map).bindPopup('<b>Ory Highway Hump</b><br>Summit: 370 m');
 
             // GPX file path (place `ory.gpx` next to this HTML)
             const GPX_URL = 'ory.gpx';

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chartered Peaks | Mauritius 3D Peaks</title>
+  <style>
+    :root { color-scheme: dark; --bg: #111111; --panel: rgba(22, 22, 22, .92); --border: #262626; --accent: #a17f48; --accent-light: #bfa168; --text: #e5e5e5; --muted: #a3a3a3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; background: radial-gradient(circle at 50% 0%, rgba(161, 127, 72, .08) 0, transparent 50%), var(--bg); color: var(--text); font-family: 'Noto Serif', Georgia, serif; }
+    .shell { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 20px 0 48px; }
+    .site-nav { display: flex; justify-content: flex-end; gap: 8px; margin-bottom: 48px; }
+    .site-nav a { border: 1px solid var(--border); border-radius: 10px; color: var(--text); padding: 9px 13px; text-decoration: none; font-size: 13px; font-weight: 700; background: var(--panel); }
+    .site-nav a:hover, .site-nav a[aria-current="page"] { border-color: var(--accent); color: var(--accent-light); background: rgba(161,127,72,.15); }
+    .eyebrow { color: var(--accent-light); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 10px 0 8px; font-size: clamp(2rem, 5vw, 3.6rem); }
+    .intro { max-width: 650px; color: var(--muted); line-height: 1.6; margin: 0 0 34px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .peak { display: flex; flex-direction: column; min-height: 180px; padding: 22px; border: 1px solid var(--border); border-radius: 16px; background: var(--panel); color: inherit; text-decoration: none; transition: transform .18s ease, border-color .18s ease, background .18s ease; }
+    .peak:hover { transform: translateY(-3px); border-color: var(--accent); background: #1c1a17; box-shadow: 0 10px 30px -10px rgba(161, 127, 72, .25); }
+    .peak h2 { margin: 0; font-size: 20px; }
+    .peak p { color: var(--muted); line-height: 1.5; margin: 10px 0 auto; }
+    .open { color: var(--accent-light); font-size: 13px; font-weight: 700; margin-top: 20px; }
+    @media (max-width: 600px) { .shell { width: min(100% - 24px, 1100px); } .site-nav { justify-content: center; margin-bottom: 36px; } }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <nav class="site-nav" aria-label="Primary navigation">
+      <a href="../">Map</a>
+      <a href="./" aria-current="page">Chartered Peaks</a>
+    </nav>
+    <div class="eyebrow">Mauritius 3D Peaks</div>
+    <h1>Chartered Peaks</h1>
+    <p class="intro">Explore the peaks with a dedicated 360° panorama and trail overview. This list updates automatically from the chartered peak data.</p>
+    <section id="peak-grid" class="grid" aria-label="Chartered peaks"></section>
+  </main>
+  <script src="../peaks.js"></script>
+  <script>
+    const peakGrid = document.getElementById('peak-grid');
+    const charteredPeaks = PEAKS.filter(peak =>
+      typeof peak.url === 'string' && peak.url.includes('vlosyros.dev')
+    );
+
+    charteredPeaks.forEach(peak => {
+      const slug = new URL(peak.url).pathname.split('/').filter(Boolean).pop();
+      const card = document.createElement('a');
+      card.className = 'peak';
+      card.href = `../${slug}/`;
+
+      const name = document.createElement('h2');
+      name.textContent = peak.name;
+      const details = document.createElement('p');
+      details.textContent = `${Number(peak.elev).toFixed(1)} m · Dedicated peak view`;
+      const open = document.createElement('span');
+      open.className = 'open';
+      open.textContent = 'Open peak view →';
+
+      card.append(name, details, open);
+      peakGrid.append(card);
+    });
+  </script>
+</body>
+</html>
