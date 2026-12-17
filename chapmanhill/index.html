@@ -170,6 +170,16 @@
           text-decoration: none;
         }
 
+        .panorama-arrow { width:34px; height:34px; border:1px solid #a17f48; border-radius:6px; background:rgba(17,17,17,.94); color:#bfa168; font-size:22px; line-height:1; cursor:pointer; flex:0 0 auto; }
+        .panorama-arrow:hover { background:#a17f48; color:#111; }
+        .panorama-date { color:#bfa168; font-size:12px; text-align:center; white-space:nowrap; padding:0 6px; }
+        .panorama-picker { position:relative; z-index:2; display:flex; justify-content:center; align-items:center; gap:8px; width:max-content; max-width:100%; margin:10px auto 0; padding:6px 8px; border:1px solid #262626; border-radius:9px; background:#161616; }
+        
+        
+        
+        
+        
+
         /* Respect display cutouts and the home indicator. */
         body.min-h-screen {
             padding: calc(1rem + env(safe-area-inset-top, 0px)) calc(1rem + env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px));
@@ -231,7 +241,7 @@
 
                 <!-- Custom Interactive Control Bar -->
                 <div class="flex items-center gap-1.5 bg-darkbg border border-darkborder p-1 rounded-lg">
-                    <button id="btn-autorotate" type="button" aria-pressed="false" aria-label="Toggle auto rotate" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs flex items-center gap-1.5" title="Toggle Auto Rotate">
+<button id="btn-autorotate" type="button" aria-pressed="false" aria-label="Toggle auto rotate" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs flex items-center gap-1.5" title="Toggle Auto Rotate">
                         <i id="icon-autorotate" aria-hidden="true" class="fa-solid fa-pause text-gold"></i>
                         <span class="hidden sm:inline">Auto-Spin</span>
                     </button>
@@ -257,8 +267,13 @@
             <!-- 360 Panorama Canvas Div -->
             <div class="relative w-full h-[450px] sm:h-[550px] md:h-[620px] bg-darkbg">
                 <div id="panorama" class="w-full h-full" role="region" aria-label="360-degree panorama viewer"></div>
+
                 
             </div>
+<div class="panorama-picker" role="group" aria-label="Panorama selection"><button id="panorama-prev" type="button" aria-label="Previous panorama" class="panorama-arrow" title="Previous panorama">‹</button><span id="panorama-date" class="panorama-date" aria-live="polite"></span><button id="panorama-next" type="button" aria-label="Next panorama" class="panorama-arrow" title="Next panorama">›</button></div>
+
+
+
 
             <!-- Trail Map Card -->
             <div class="project-card rounded-xl p-4 my-6">
@@ -298,7 +313,25 @@
         let _autoRotatePollId = null;
 
         // Primary user image path & reliable public fallback URL
-        const PRIMARY_IMAGE = "chapman360.webp";
+        const PANORAMAS = [{"src": "chapman360.webp", "date": "2026-09-24"}];
+        
+        const panoramaParam = new URLSearchParams(location.search).get('panorama');
+        let currentPanoramaIndex = 0;
+        if (panoramaParam !== null) {
+            const requestedIndex = Number.parseInt(panoramaParam, 10);
+            const byName = PANORAMAS.findIndex(item => item.src === panoramaParam);
+            currentPanoramaIndex = byName >= 0 ? byName : Number.isInteger(requestedIndex) && requestedIndex >= 1 && requestedIndex <= PANORAMAS.length ? requestedIndex - 1 : 0;
+        }
+        
+        
+        
+        
+        
+        
+        
+        
+        if (PANORAMAS.length < 2) document.querySelectorAll('.panorama-arrow').forEach(button => button.hidden = true);
+        const PRIMARY_IMAGE = PANORAMAS[currentPanoramaIndex].src;
         const DEMO_FALLBACK_IMAGE = "https://pannellum.org/images/alma.jpg";
 
         /**
@@ -331,6 +364,8 @@
                 "yaw": -73,
                 "crossOrigin": "anonymous"
             });
+            const dateLabel = document.getElementById('panorama-date');
+            if (dateLabel) dateLabel.textContent = formatPanoramaDate(PANORAMAS[currentPanoramaIndex].date);
 
             // Handle image load error fallback automatically if local file isn't found
             viewer.on('error', function(errorMsg) {
@@ -345,6 +380,21 @@
             if (_autoRotatePollId) clearInterval(_autoRotatePollId);
             _autoRotatePollId = setInterval(updateAutoRotateButtonState, AUTO_ROTATE_POLL_MS);
             // Compass removed; no compass sync required
+        }
+
+        function changePanorama(direction) {
+            currentPanoramaIndex = (currentPanoramaIndex + direction + PANORAMAS.length) % PANORAMAS.length;
+            const selected = PANORAMAS[currentPanoramaIndex];
+            const url = new URL(location.href);
+            url.searchParams.set('panorama', selected.src);
+            history.replaceState(null, '', url);
+            initPanorama(selected.src);
+        }
+
+        function formatPanoramaDate(isoDate) {
+            if (!isoDate || isoDate === 'Date unknown') return 'Date unknown';
+            const parts = isoDate.split('-');
+            return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : isoDate;
         }
 
         /**
@@ -439,6 +489,8 @@
         window.addEventListener('load', () => {
             initPanorama(PRIMARY_IMAGE);
         });
+        document.getElementById('panorama-prev').addEventListener('click', () => changePanorama(-1));
+        document.getElementById('panorama-next').addEventListener('click', () => changePanorama(1));
 
         /**
          * Try to determine whether the pannellum viewer is actually auto-rotating.
