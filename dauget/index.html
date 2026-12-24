@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23c5a66e' d='M2 26 12 8l5 8 4-6 9 16z'/%3E%3C/svg%3E">
+  <meta name="theme-color" content="#111111">
+    <meta name="color-scheme" content="dark">
+    <meta name="description" content="360° panorama of Le Dauget, Mauritius, with an interactive trail map and GPX download.">
+    <title>Le Dauget</title>
+
+    <!-- Google Fonts: Noto Serif -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif:ital,wght@0,300;0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS: precompiled locally; no runtime CDN script -->
+    <link rel="stylesheet" href="../assets/tailwind.css">
+
+    <!-- Pannellum 360 Library CSS & JS -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.css" integrity="sha384-02yn80EH0cF+s23taAmuhEZ04p3CTbQvV0QZMr2reUxajpfvcLNKlzsPkZwx14mf" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <script src="https://cdn.jsdelivr.net/npm/pannellum@2.5.6/build/pannellum.js" integrity="sha384-S5+w/JlcNAOymqXGNrvzn2F++XsaHTJdex6KE5VbKryfFgqJiRUJOgOkUqaiOZTf" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+    <!-- Font Awesome Icons for custom controls -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha384-iw3OoTErCYJJB9mCa8LNS2hbsQ7M3C0EpIsO/H5+EGAkPGc6rk+V8i04oW/K5xq0" crossorigin="anonymous" referrerpolicy="no-referrer">
+
+    <!-- Leaflet CSS & JS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+    <!-- Leaflet-GPX Plugin -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-gpx/1.7.0/gpx.min.js" integrity="sha384-FlFKgUqOEwuywgVc0+0QrDWcRsIzuyedLe+yUpC1jG4WgtdhJGvWf9mKm6GShpJv" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+
+
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg-dark: #111111;
+            --gold-primary: #a17f48;
+            --gold-light: #bfa168;
+        }
+
+        html { 
+            scroll-behavior: smooth; 
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--gold-light);
+            outline-offset: 2px;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: #d1d1d1;
+            font-family: 'Noto Serif', serif;
+            background-image: radial-gradient(circle at 50% 0%, rgba(161, 127, 72, 0.05) 0%, transparent 70%);
+            background-attachment: fixed;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Project Card Styling */
+        .project-card {
+            position: relative;
+            background-color: #161616;
+            border: 1px solid #262626;
+            touch-action: manipulation;
+            transition: transform 0.2s ease,
+                        border-color 0.2s ease,
+                        box-shadow 0.2s ease,
+                        background-color 0.2s ease;
+        }
+
+        .project-card:hover {
+            border-color: rgba(161, 127, 72, 0.5);
+            box-shadow: 0 10px 30px -10px rgba(161, 127, 72, 0.15);
+        }
+
+        /* ---------------------------------------------------------------
+           Pannellum UI Theme Overrides (Matching Dark Gold Theme)
+        ---------------------------------------------------------------- */
+        .pnm-container {
+            background-color: #111111 !important;
+            font-family: 'Noto Serif', serif !important;
+        }
+
+        /* Customizing native Pannellum controls to fit dark/gold theme */
+        .pnm-controls-container {
+            background: rgba(22, 22, 22, 0.85) !important;
+            border: 1px solid #262626 !important;
+            border-radius: 8px !important;
+            backdrop-filter: blur(8px);
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .pnm-control {
+            background-color: #161616 !important;
+            border-color: #262626 !important;
+            color: #a17f48 !important;
+            transition: all 0.2s ease !important;
+        }
+
+        .pnm-control:hover {
+            background-color: #262626 !important;
+            color: #bfa168 !important;
+        }
+
+        .pnm-load-button {
+            background-color: rgba(22, 22, 22, 0.9) !important;
+            border: 1px solid #a17f48 !important;
+            color: #bfa168 !important;
+            font-family: 'Noto Serif', serif !important;
+            border-radius: 6px !important;
+            box-shadow: 0 0 15px rgba(161, 127, 72, 0.2) !important;
+            transition: all 0.3s ease !important;
+        }
+
+        .pnm-load-button:hover {
+            background-color: #a17f48 !important;
+            color: #111111 !important;
+            box-shadow: 0 0 25px rgba(161, 127, 72, 0.5) !important;
+        }
+
+        /* Custom Hotspot Pulsing Style */
+        .custom-hotspot {
+            height: 24px;
+            width: 24px;
+            background: rgba(161, 127, 72, 0.8);
+            border: 2px solid #bfa168;
+            border-radius: 50%;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(161, 127, 72, 0.8);
+            animation: pulse-gold 2s infinite;
+        }
+
+        @keyframes pulse-gold {
+            0% {
+                box-shadow: 0 0 0 0 rgba(161, 127, 72, 0.7);
+            }
+            70% {
+                box-shadow: 0 0 0 14px rgba(161, 127, 72, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(161, 127, 72, 0);
+            }
+        }
+
+        /* Styling the Leaflet attribution box to match dark/gold theme */
+        .leaflet-container .leaflet-control-attribution {
+          background: rgba(22, 22, 22, 0.8) !important;
+          color: #888888 !important;
+          font-size: 10px !important;
+          border-radius: 4px;
+          padding: 2px 6px;
+          border: 1px solid #262626;
+        }
+
+        .leaflet-container .leaflet-control-attribution a {
+          color: #a17f48 !important; /* Matches your gold theme */
+          text-decoration: none;
+        }
+
+        .panorama-arrow { width:34px; height:34px; border:1px solid #a17f48; border-radius:6px; background:rgba(17,17,17,.94); color:#bfa168; font-size:22px; line-height:1; cursor:pointer; flex:0 0 auto; }
+        .panorama-arrow:hover { background:#a17f48; color:#111; }
+        .panorama-date { color:#bfa168; font-size:12px; text-align:center; white-space:nowrap; padding:0 6px; }
+        .panorama-picker { position:relative; z-index:2; display:flex; justify-content:center; align-items:center; gap:8px; width:max-content; max-width:100%; margin:10px auto 0; padding:6px 8px; border:1px solid #262626; border-radius:9px; background:#161616; }
+        
+        
+        
+        
+        
+        
+
+        /* Respect display cutouts and the home indicator. */
+        body.min-h-screen {
+            padding: calc(1rem + env(safe-area-inset-top, 0px)) calc(1rem + env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) calc(1rem + env(safe-area-inset-left, 0px));
+        }
+        @media (min-width: 640px) {
+            body.min-h-screen {
+                padding: calc(1.5rem + env(safe-area-inset-top, 0px)) calc(1.5rem + env(safe-area-inset-right, 0px)) calc(1.5rem + env(safe-area-inset-bottom, 0px)) calc(1.5rem + env(safe-area-inset-left, 0px));
+            }
+        }
+        @media (min-width: 768px) {
+            body.min-h-screen {
+                padding: calc(2rem + env(safe-area-inset-top, 0px)) calc(2rem + env(safe-area-inset-right, 0px)) calc(2rem + env(safe-area-inset-bottom, 0px)) calc(2rem + env(safe-area-inset-left, 0px));
+            }
+        }
+
+                                /* Compass removed */
+    </style>
+<style>
+      #trail-map-shell:fullscreen, #trail-map-shell.trail-expanded {
+        background:#141414; width:100%; height:100%;
+      }
+      #trail-map-shell.trail-expanded { position:fixed !important; inset:0; z-index:10000; }
+      #trail-map-shell:fullscreen #trail-map, #trail-map-shell.trail-expanded #trail-map {
+        height:100% !important; border-radius:0;
+      }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 sm:p-6 md:p-8">
+
+    <!-- Header Section -->
+    <header class="max-w-6xl w-full mx-auto mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-darkborder pb-4">
+        <div>
+            <h1 class="text-2xl sm:text-3xl font-bold text-white tracking-wide">Le Dauget</h1>
+        </div>
+        <nav class="flex items-center gap-2 text-sm" aria-label="Primary navigation">
+            <a href="../" class="rounded-lg border border-darkborder bg-darkcard px-3 py-2 text-gray-300 transition hover:border-gold hover:text-gold">Map</a>
+            <a href="../charted-peaks/" class="rounded-lg border border-darkborder bg-darkcard px-3 py-2 text-gray-300 transition hover:border-gold hover:text-gold">Chartered Peaks</a>
+        </nav>
+    </header>
+
+    <!-- Main Viewer Card Section -->
+    <main class="max-w-6xl w-full mx-auto my-auto">
+        <div class="project-card rounded-xl overflow-hidden shadow-2xl">
+            
+            <!-- Top Card Decorative Accent -->
+            <div class="h-1 w-full bg-gradient-to-r from-transparent via-gold to-transparent opacity-70"></div>
+
+            <!-- Card Header Controls Overlay bar -->
+            <div class="p-4 bg-darkcard border-b border-darkborder flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded-lg bg-darkbg border border-darkborder flex items-center justify-center text-gold">
+                        <i aria-hidden="true" class="fa-solid fa-compass text-sm"></i>
+                    </div>
+                    <div>
+                        <h2 id="viewer-title" class="text-sm font-semibold text-white">Le Dauget Panorama</h2>
+                        <p class="text-xs text-gray-400">Drag to look around • Scroll/Pinch to zoom</p>
+                    </div>
+                </div>
+
+                <!-- Custom Interactive Control Bar -->
+                <div class="flex items-center gap-1.5 bg-darkbg border border-darkborder p-1 rounded-lg">
+<button id="btn-autorotate" type="button" aria-pressed="false" aria-label="Toggle auto rotate" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs flex items-center gap-1.5" title="Toggle Auto Rotate">
+                        <i id="icon-autorotate" aria-hidden="true" class="fa-solid fa-pause text-gold"></i>
+                        <span class="hidden sm:inline">Auto-Spin</span>
+                    </button>
+                    <div class="h-4 w-[1px] bg-darkborder"></div>
+                    <button id="btn-reset-view" type="button" aria-label="Reset camera view" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs flex items-center gap-1.5" title="Reset Camera View">
+                        <i aria-hidden="true" class="fa-solid fa-arrow-rotate-left"></i>
+                        <span class="hidden sm:inline">Reset</span>
+                    </button>
+                    <div class="h-4 w-[1px] bg-darkborder"></div>
+                    <button id="btn-zoom-in" type="button" aria-label="Zoom in" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs" title="Zoom In">
+                        <i aria-hidden="true" class="fa-solid fa-plus"></i>
+                    </button>
+                    <button id="btn-zoom-out" type="button" aria-label="Zoom out" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs" title="Zoom Out">
+                        <i aria-hidden="true" class="fa-solid fa-minus"></i>
+                    </button>
+                    <div class="h-4 w-[1px] bg-darkborder"></div>
+                    <button id="btn-fullscreen" type="button" aria-label="Toggle fullscreen" class="p-2 text-gray-300 hover:text-gold hover:bg-darkcard rounded-md transition duration-150 text-xs" title="Toggle Fullscreen">
+                        <i aria-hidden="true" class="fa-solid fa-expand"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 360 Panorama Canvas Div -->
+            <div class="relative w-full h-[450px] sm:h-[550px] md:h-[620px] bg-darkbg">
+                <div id="panorama" class="w-full h-full" role="region" aria-label="360-degree panorama viewer"></div>
+
+                
+            </div>
+<div class="panorama-picker" role="group" aria-label="Panorama selection"><button id="panorama-prev" type="button" aria-label="Previous panorama" class="panorama-arrow" title="Previous panorama">‹</button><span id="panorama-date" class="panorama-date" aria-live="polite"></span><button id="panorama-next" type="button" aria-label="Next panorama" class="panorama-arrow" title="Next panorama">›</button></div>
+
+
+
+
+
+            <!-- Trail Map Card -->
+            <div class="project-card rounded-xl p-4 my-6">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="font-serif text-lg text-white">Trail Overview</h2>
+                            <span id="gpx-distance" class="text-xs text-stone-400" role="status" aria-live="polite">Loading trail...</span>
+                </div>
+                <!-- Map Element -->
+                <div id="trail-map-shell" style="position:relative;">
+                <button id="trail-fullscreen-btn" type="button" aria-label="Expand trail map" aria-pressed="false" style="position:absolute;top:10px;right:10px;z-index:1000;background:#141414;color:#c5a66e;border:1px solid #444;border-radius:6px;padding:8px 12px;">⛶ Fullscreen</button>
+                <div id="trail-map" class="w-full h-80 rounded-lg overflow-hidden border border-[#262626]" role="region" aria-label="Interactive trail map"></div>
+                </div>
+                        <div class="mt-3 flex justify-end">
+                            <button id="btn-download-gpx" type="button" class="text-xs px-2 py-1 rounded bg-darkbg border border-darkborder hover:bg-gold/10 text-gold hover:text-white transition" title="Download GPX">
+                                <i aria-hidden="true" class="fa-solid fa-download mr-1"></i>Download GPX
+                            </button>
+                        </div>
+            </div>
+
+            <!-- Card Footer details -->
+            <div class="p-4 bg-darkcard border-t border-darkborder flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-400">
+                <div class="text-gray-500">
+                    Use mouse drag or mobile touch gestures to explore
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- JavaScript Logic -->
+    <script>
+        // Store Pannellum viewer instance
+        let viewer = null;
+        // Reflects whether the viewer is currently auto-rotating (kept in sync by a watcher)
+        let isAutoRotating = false;
+        const AUTO_ROTATE_POLL_MS = 500; // how often to check actual autorotate state
+        let _autoRotatePollId = null;
+
+        // Primary user image path & reliable public fallback URL
+        const PANORAMAS = [{"src": "daugetend.webp", "date": "2026-12-24"}, {"src": "daugetstart.webp", "date": "2026-12-24"}];
+        
+        const panoramaParam = new URLSearchParams(location.search).get('panorama');
+        let currentPanoramaIndex = 0;
+        if (panoramaParam !== null) {
+            const requestedIndex = Number.parseInt(panoramaParam, 10);
+            const byName = PANORAMAS.findIndex(item => item.src === panoramaParam);
+            currentPanoramaIndex = byName >= 0 ? byName : Number.isInteger(requestedIndex) && requestedIndex >= 1 && requestedIndex <= PANORAMAS.length ? requestedIndex - 1 : 0;
+        }
+        
+        
+        
+        
+        
+        
+        
+        
+        if (PANORAMAS.length < 2) document.querySelectorAll('.panorama-arrow').forEach(button => button.hidden = true);
+        if (PANORAMAS.length < 2) document.querySelectorAll('.panorama-arrow').forEach(button => button.hidden = true);
+        const PRIMARY_IMAGE = PANORAMAS[currentPanoramaIndex].src;
+        const DEMO_FALLBACK_IMAGE = "https://pannellum.org/images/alma.jpg";
+
+        /**
+         * Initialize Pannellum 360 Viewer
+         */
+        function initPanorama(imagePath) {
+            // Destroy existing viewer if changing sources
+            if (viewer) {
+                try {
+                    viewer.destroy();
+                } catch (e) {
+                    console.log("Reinitializing viewer...");
+                }
+            }
+
+            // Create Pannellum viewer with custom settings
+            viewer = pannellum.viewer('panorama', {
+                "type": "equirectangular",
+                "panorama": imagePath,
+                "autoLoad": true,
+                "autoRotate": matchMedia('(prefers-reduced-motion: reduce)').matches ? false : -2, // Respect reduced motion, otherwise smooth auto rotate
+                "compass": false,
+                "showZoomCtrl": false, // Handled via our custom dark UI toolbar
+                "showFullscreenCtrl": false,
+                "mouseZoom": true,
+                "hfov": 100, // Field of view
+                "minHfov": 50,
+                "maxHfov": 120,
+                "pitch": 0,
+                "yaw": -73,
+                "crossOrigin": "anonymous"
+            });
+            const dateLabel = document.getElementById('panorama-date');
+            if (dateLabel) dateLabel.textContent = formatPanoramaDate(PANORAMAS[currentPanoramaIndex].date);
+
+            // Handle image load error fallback automatically if local file isn't found
+            viewer.on('error', function(errorMsg) {
+                console.warn("Primary image not found or failed to load. Falling back to Demo 360 image.", errorMsg);
+                if (imagePath === PRIMARY_IMAGE) {
+                    switchImageSource('demo');
+                    showToast("Loaded demo 360 image (daugetend.webp not found locally)");
+                }
+            });
+            // Update button state after init and start a watcher to detect external changes
+            updateAutoRotateButtonState();
+            if (_autoRotatePollId) clearInterval(_autoRotatePollId);
+            _autoRotatePollId = setInterval(updateAutoRotateButtonState, AUTO_ROTATE_POLL_MS);
+            // Compass removed; no compass sync required
+        }
+
+        function changePanorama(direction) {
+            currentPanoramaIndex = (currentPanoramaIndex + direction + PANORAMAS.length) % PANORAMAS.length;
+            const selected = PANORAMAS[currentPanoramaIndex];
+            const url = new URL(location.href);
+            url.searchParams.set('panorama', selected.src);
+            history.replaceState(null, '', url);
+            initPanorama(selected.src);
+        }
+
+        function formatPanoramaDate(isoDate) {
+            if (!isoDate || isoDate === 'Date unknown') return 'Date unknown';
+            const parts = isoDate.split('-');
+            return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : isoDate;
+        }
+
+        /**
+         * Toggle Auto Rotation (Play / Pause)
+         */
+        function toggleAutoRotate() {
+            if (!viewer) return;
+            // Toggle via API and immediately update UI; watcher will keep it in sync
+            if (isAutoRotating) {
+                viewer.stopAutoRotate();
+            } else {
+                viewer.startAutoRotate(-2);
+            }
+            // reflect change promptly
+            updateAutoRotateButtonState();
+        }
+
+        /**
+         * Reset Pitch and Yaw Camera View
+         */
+        function resetView() {
+            if (!viewer) return;
+            viewer.setPitch(0);
+            viewer.setYaw(-73);
+            viewer.setHfov(100);
+        }
+
+        /**
+         * Custom Zoom Controls
+         */
+        function zoomIn() {
+            if (!viewer) return;
+            const currentHfov = viewer.getHfov();
+            viewer.setHfov(Math.max(currentHfov - 15, 50));
+        }
+
+        function zoomOut() {
+            if (!viewer) return;
+            const currentHfov = viewer.getHfov();
+            viewer.setHfov(Math.min(currentHfov + 15, 120));
+        }
+
+        /**
+         * Toggle Fullscreen
+         */
+        function toggleFullscreen() {
+            if (!viewer) return;
+            viewer.toggleFullscreen();
+        }
+
+        /**
+         * Switch between local daugetend.webp and public demo image
+         */
+        function switchImageSource(sourceKey) {
+            const btnPrimary = document.getElementById('btn-src-primary');
+            const btnDemo = document.getElementById('btn-src-demo');
+            const titleElem = document.getElementById('viewer-title');
+
+            if (sourceKey === 'daugetend.webp') {
+                if (btnPrimary) btnPrimary.className = "px-2.5 py-1 rounded bg-gold/20 text-gold font-medium border border-gold/30";
+                if (btnDemo) btnDemo.className = "px-2.5 py-1 rounded bg-darkbg text-gray-400 border border-darkborder hover:text-white";
+                if (titleElem) titleElem.innerText = "Le Dauget 360 Panorama";
+                initPanorama(PRIMARY_IMAGE);
+            } else {
+                if (btnDemo) btnDemo.className = "px-2.5 py-1 rounded bg-gold/20 text-gold font-medium border border-gold/30";
+                if (btnPrimary) btnPrimary.className = "px-2.5 py-1 rounded bg-darkbg text-gray-400 border border-darkborder hover:text-white";
+                if (titleElem) titleElem.innerText = "360° Demo Panorama";
+                initPanorama(DEMO_FALLBACK_IMAGE);
+            }
+        }
+
+        /**
+         * Helper Toast Notice
+         */
+        function showToast(message) {
+            const toast = document.createElement('div');
+            toast.className = "fixed top-5 right-5 bg-darkcard text-gold border border-gold/40 px-4 py-2.5 rounded-lg text-xs shadow-2xl z-50 transition-opacity duration-300 opacity-100 flex items-center gap-2";
+            toast.setAttribute('role', 'status');
+            const icon = document.createElement('i');
+            icon.className = 'fa-solid fa-circle-info';
+            icon.setAttribute('aria-hidden', 'true');
+            toast.append(icon, document.createTextNode(' ' + message));
+            document.body.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // Initialize on DOM load
+        window.addEventListener('load', () => {
+            initPanorama(PRIMARY_IMAGE);
+        });
+        document.getElementById('panorama-prev').addEventListener('click', () => changePanorama(-1));
+        document.getElementById('panorama-next').addEventListener('click', () => changePanorama(1));
+
+        /**
+         * Try to determine whether the pannellum viewer is actually auto-rotating.
+         * Pannellum's public API isn't consistent across versions, so check multiple
+         * possible properties/methods and fall back to config where useful.
+         */
+        function isViewerActuallyAutoRotating() {
+            if (!viewer) return false;
+            try {
+                // Preferred: a direct boolean/function if available
+                if (typeof viewer.isAutoRotating === 'function') return !!viewer.isAutoRotating();
+
+                // Check the config value (autoRotate can be boolean or number)
+                if (typeof viewer.getConfig === 'function') {
+                    const cfg = viewer.getConfig() || {};
+                    if (cfg.autoRotate) return cfg.autoRotate !== 0;
+                }
+
+                // Some internal properties used in different builds
+                if (viewer._autoRotate !== undefined) return !!viewer._autoRotate;
+                if (viewer._autorotate !== undefined) return !!viewer._autorotate;
+                if (viewer._isAutoRotating !== undefined) return !!viewer._isAutoRotating;
+            } catch (e) {
+                // ignore and fall through to false
+            }
+            return false;
+        }
+
+        // Update the Auto-Spin button visuals to match the actual spin state
+        function updateAutoRotateButtonState() {
+            const btnIcon = document.getElementById('icon-autorotate');
+            const btn = document.getElementById('btn-autorotate');
+            const spinning = isViewerActuallyAutoRotating();
+            isAutoRotating = spinning;
+            if (!btnIcon || !btn) return;
+            if (spinning) {
+                btnIcon.className = "fa-solid fa-pause text-gold";
+                btn.setAttribute('aria-pressed', 'true');
+            } else {
+                btnIcon.className = "fa-solid fa-play text-gray-400";
+                btn.setAttribute('aria-pressed', 'false');
+            }
+        }
+
+        // Clean up the poll if the window unloads
+        window.addEventListener('beforeunload', () => {
+            if (_autoRotatePollId) clearInterval(_autoRotatePollId);
+        });
+
+        /* ------------------ Leaflet GPX Map Initialization ------------------ */
+        function initTrailMap() {
+            // Ensure Leaflet is available
+            if (typeof L === 'undefined') {
+                console.warn('Leaflet not loaded');
+                document.getElementById('gpx-distance').textContent = 'Map unavailable';
+                return;
+            }
+
+            const map = L.map('trail-map', { zoomControl: false }).setView([0, 0], 2);
+            const shell = document.getElementById('trail-map-shell');
+            const button = document.getElementById('trail-fullscreen-btn');
+            let previousOverflow = '';
+            const expanded = () => document.fullscreenElement === shell || shell.classList.contains('trail-expanded');
+            function refreshMapSize() {
+                const active = expanded();
+                button.textContent = active ? '✕ Close fullscreen' : '⛶ Fullscreen';
+                button.setAttribute('aria-label', active ? 'Close fullscreen trail map' : 'Expand trail map');
+                button.setAttribute('aria-pressed', String(active));
+                requestAnimationFrame(() => map.invalidateSize());
+            }
+            function toggleFallback() {
+                if (shell.classList.contains('trail-expanded')) {
+                    shell.classList.remove('trail-expanded');
+                    document.body.style.overflow = previousOverflow;
+                } else {
+                    previousOverflow = document.body.style.overflow;
+                    shell.classList.add('trail-expanded');
+                    document.body.style.overflow = 'hidden';
+                }
+                refreshMapSize();
+            }
+            button.addEventListener('click', async () => {
+                if (document.fullscreenElement === shell) {
+                    await document.exitFullscreen();
+                } else if (shell.classList.contains('trail-expanded')) {
+                    toggleFallback();
+                } else if (shell.requestFullscreen && document.fullscreenEnabled) {
+                    try { await shell.requestFullscreen(); }
+                    catch { toggleFallback(); }
+                } else {
+                    toggleFallback();
+                }
+            });
+            document.addEventListener('fullscreenchange', refreshMapSize);
+            document.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && shell.classList.contains('trail-expanded')) toggleFallback();
+            });
+            window.addEventListener('resize', refreshMapSize);
+
+
+            // ESRI World Imagery (satellite)
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                maxZoom: 19,
+                attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
+            }).addTo(map);
+
+                // GPX file path (place `Trail Log.gpx` next to this HTML)
+                const GPX_URL = 'Trail Log.gpx';
+
+            const gpx = new L.GPX(GPX_URL, {
+                async: true,
+                marker_options: {
+                    startIconUrl: 'https://cdn.jsdelivr.net/npm/leaflet-gpx@1.7.0/pin-icon-start.png',
+                    endIconUrl: 'https://cdn.jsdelivr.net/npm/leaflet-gpx@1.7.0/pin-icon-end.png',
+                    shadowUrl: 'https://cdn.jsdelivr.net/npm/leaflet-gpx@1.7.0/pin-shadow.png'
+                },
+                polyline_options: {
+                    color: getComputedStyle(document.documentElement).getPropertyValue('--gold-primary') || '#a17f48',
+                    weight: 4,
+                    opacity: 0.95,
+                    lineCap: 'round'
+                }
+            }).on('loaded', function(e) {
+                const track = e.target;
+                try {
+                    map.fitBounds(track.getBounds(), { padding: [20, 20] });
+                } catch (err) {
+                    console.warn('Failed to fit GPX bounds', err);
+                }
+
+                const distMeters = (typeof track.get_distance === 'function') ? track.get_distance() : (track.get_distance && track.get_distance());
+                const distanceKm = distMeters ? (distMeters / 1000).toFixed(2) : null;
+                const elevGain = (typeof track.get_elevation_gain === 'function') ? track.get_elevation_gain() : (track.get_elevation_gain && track.get_elevation_gain());
+
+                // Estimated time using a simple Naismith-style rule:
+                //  - flat pace: 5 km/h
+                //  - ascent penalty: +1 hour per 600 m ascent
+                let timeText = '';
+                if (distanceKm) {
+                    const dist = parseFloat(distanceKm);
+                    let timeHours = dist / 5; // hours for horizontal distance
+                    if (elevGain) timeHours += elevGain / 600; // add hours for ascent
+                    const totalMinutes = Math.max(0, Math.round(timeHours * 60));
+                    const hrs = Math.floor(totalMinutes / 60);
+                    const mins = totalMinutes % 60;
+                    timeText = ` | est ${hrs > 0 ? hrs + 'h ' : ''}${mins}min`;
+                }
+
+                const distanceText = distanceKm ? `${distanceKm} km${elevGain ? ` | +${Math.round(elevGain)}m elev` : ''}${timeText}` : 'Trail loaded';
+                const el = document.getElementById('gpx-distance');
+                if (el) el.textContent = distanceText;
+            }).on('error', function(err) {
+                console.warn('Failed to load GPX', err);
+                const el = document.getElementById('gpx-distance');
+                if (el) el.textContent = 'Failed to load GPX';
+            }).addTo(map);
+            // expose GPX url globally so download function can reuse it
+            window.__PEAK_GPX_URL = GPX_URL;
+        }
+
+        // Initialize map alongside panorama
+        (function() {
+            // If DOM already loaded, init immediately; otherwise run after load
+            if (document.readyState === 'complete' || document.readyState === 'interactive') {
+                setTimeout(initTrailMap, 50);
+            } else {
+                window.addEventListener('DOMContentLoaded', initTrailMap);
+            }
+        })();
+
+        // Download GPX helper
+        async function downloadGpx() {
+            const url = window.__PEAK_GPX_URL || 'Trail Log.gpx';
+            try {
+                const resp = await fetch(url);
+                if (!resp.ok) throw new Error('Network response was not ok');
+                const blob = await resp.blob();
+                const a = document.createElement('a');
+                const fileName = url.split('/').pop() || 'track.gpx';
+                a.href = URL.createObjectURL(blob);
+                a.download = fileName;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+            } catch (err) {
+                console.warn('GPX download failed', err);
+                showToast('GPX download failed');
+            }
+        }
+
+        // Compass widget removed; related JS cleaned up
+    
+        // Wire the controls without inline handlers (keeps the page CSP-friendly).
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('btn-autorotate')?.addEventListener('click', toggleAutoRotate);
+            document.getElementById('btn-reset-view')?.addEventListener('click', resetView);
+            document.getElementById('btn-zoom-in')?.addEventListener('click', zoomIn);
+            document.getElementById('btn-zoom-out')?.addEventListener('click', zoomOut);
+            document.getElementById('btn-fullscreen')?.addEventListener('click', toggleFullscreen);
+            document.getElementById('btn-download-gpx')?.addEventListener('click', downloadGpx);
+        });
+
+    </script>
+    <script data-goatcounter="https://chapman.goatcounter.com/count"
+        async src="//gc.zgo.at/count.js"></script>
+</body>
+</html>
