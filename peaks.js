@@ -8513,5 +8513,16 @@ const PEAKS = [
     "fclass": "scrub",
     "lat": -20.253592849556505,
     "lon":  57.45024687796005
+  },
+  {
+    "id": 774,
+    "name": "Le Pouce Junction Rest Area",
+    "isNamed": true,
+    "elev": 596.0,
+    "known": null,
+    "url": "https://vlosyros.dev/PeakVisualizer/lepoucejuctionrestarea/",
+    "fclass": "scrub",
+    "lat": -20.200811178629777,
+    "lon":  57.52438882454148
   }
 ];
