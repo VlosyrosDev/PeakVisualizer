@@ -1480,7 +1480,7 @@ const PEAKS = [
     "isNamed": true,
     "elev": 700.5,
     "known": 740.0,
-    "url": "https://www.exploremauritius.org/?page_id=1216",
+    "url": "https://vlosyros.dev/PeakVisualizer/corpsdegarde/",
     "fclass": "protected_peak",
     "lat": -20.2597217515,
     "lon": 57.4519444006
@@ -8509,7 +8509,7 @@ const PEAKS = [
     "isNamed": true,
     "elev": 453.04,
     "known": 460.0,
-    "url": "https://peakery.com/the-head-mauritius/",
+    "url": "https://vlosyros.dev/PeakVisualizer/thehead/",
     "fclass": "scrub",
     "lat": -20.253592849556505,
     "lon":  57.45024687796005
